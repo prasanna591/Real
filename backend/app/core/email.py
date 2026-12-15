@@ -63,6 +63,64 @@ Thanks for joining us.
     _send(to_email, subject, body)
 
 
+def send_enquiry_notification(
+    builder_email: str,
+    builder_name: str,
+    buyer_name: str,
+    buyer_phone: str,
+    project_name: str,
+    enquiry_id: int,
+) -> None:
+    """Notify a builder of a new customer enquiry."""
+    if not builder_email:
+        return
+    subject = f"New enquiry for {project_name}"
+    body = f"""\
+Hi {builder_name},
+
+You have a new enquiry for "{project_name}".
+
+Buyer: {buyer_name}
+Phone: {buyer_phone}
+Enquiry ID: {enquiry_id}
+
+Log in to the builder console to view details and respond.
+
+— PropTech Team
+"""
+    _send(builder_email, subject, body)
+
+
+def send_site_visit_notification(
+    builder_email: str,
+    builder_name: str,
+    visitor_name: str,
+    visitor_phone: str,
+    project_name: str,
+    scheduled_at: str,
+    visit_id: int,
+) -> None:
+    """Notify a builder of a new site visit booking."""
+    if not builder_email:
+        return
+    subject = f"New site visit booked for {project_name}"
+    body = f"""\
+Hi {builder_name},
+
+A site visit has been booked for "{project_name}".
+
+Visitor: {visitor_name}
+Phone: {visitor_phone}
+Scheduled at: {scheduled_at}
+Visit ID: {visit_id}
+
+Log in to the builder console to confirm or reschedule.
+
+— PropTech Team
+"""
+    _send(builder_email, subject, body)
+
+
 def _send(to_email: str, subject: str, body: str) -> None:
     backend = (settings.email_backend or "console").lower()
     try:

@@ -43,6 +43,8 @@ jobs:
         run: npx tsc --noEmit
       - name: Lint
         run: npx expo lint
+      - name: Test
+        run: npm test
 
   dashboard:
     name: Dashboard (tsc + lint + build)
