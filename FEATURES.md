@@ -130,10 +130,13 @@ From `backend/app/api/routes/engagement.py`:
 
 ---
 
-## 9. Demo seed & auth (`backend/scripts/seed.py`, destructive dev seed)
+## 9. Database setup (migrations, non-destructive)
 
-- Builder credentials: **`demo@proptech.com` / `demo-builder-123`** (dashboard login).
-- Demo data: **2 projects** (Aurora Skyline – waterfront/Chennai; Zen Residences – villa/Pune), **3 towers, 13 floors, 39 units, 16 media assets, 6 tour viewpoints**, an engagement dataset (customer + saved items, 6 enquiries across the pipeline, 3 site visits, analytics events), and 1 demo room-scan row.
+Schema is managed by Alembic migrations — no demo data, no hardcoded credentials:
+
+- `backend/scripts/seed.py` — runs `alembic upgrade head` (non-destructive)
+- `backend/scripts/seed.py --create-builder` — migrate + interactively create a builder
+- `backend/scripts/create_builder.py` — create a builder account for dashboard auth
 
 ---
 
@@ -264,3 +267,56 @@ From `backend/app/api/routes/engagement.py`:
 - **Backend import fix:** removed the dangling `FeedKind` import in `app/schemas/__init__.py` (referenced a symbol that didn't exist in `app.schemas.social`) — restored the full 92-test suite to green.
 - **Customer "My enquiries" feedback loop (`STRATEGY.md` §1):** new public `GET /api/v1/enquiries/me?phone=` (matches the phone used at sign-in, returns the enquiry + linked `project_name` + `status`); the mobile **Account** screen now lists the caller's enquiries with status badges (tap → project). Closes the "enquiry feedback loop" gap — customers can see their action's state machine (new → contacted → booked → closed).
 - **CI pipeline (`STRATEGY.md` §3/§4):** added `.github/workflows/ci.yml` running backend `pytest`, mobile `tsc` + `expo lint`, dashboard `tsc` + `eslint` + `next build` on every push/PR to `main`.
+
+## 29. Production-grade initiative (in progress)
+
+**Goal:** make the whole platform production-grade and really usable — resilient offline, never stuck in loading
+states, validated inputs, clear error/recovery paths, accessible, performant, type-safe end to end.
+
+Non-negotiables (enforced in `mobile/AGENTS.md`):
+
+- **No silent failures** — every API call `try/catch` → user-facing message + retry; errors logged to analytics.
+- **No stuck loading buttons** — `setBusy` always in `try/finally`.
+- **Loading + empty + error states on every screen** — never a blank screen.
+- **Validate before busy** — client-side validation before any network call.
+- **Offline-first** — EYD fully offline (`eyd.state.v1`); marketplace caches project lists, serves cache when offline.
+- **Type safety** — `tsc --noEmit` strict/clean, no `any`.
+- **Accessibility & polish** — `accessibilityLabel`, ≥44×44dp touch targets, haptics on primary actions.
+
+Work in progress: auditing mobile `lib/`, `src/app/`, `src/components/` for the gaps above, then implementing
+fixes screen-by-screen with `tsc --noEmit` + `expo lint` + `expo export` green after each change.
+
+## 30. Offline-first architecture (shipped)
+
+**Goal:** the marketplace (customer) layer works identically online and offline — cached data is served
+immediately, mutations queue when offline and replay when connectivity returns.
+
+### Backend (`backend/`)
+
+- **`POST /api/v1/sync`** — delta sync endpoint. Accepts `?since=<ISO-8601>` and returns all
+  projects/towers/floors/units/media updated after that timestamp, plus a `server_timestamp` for the next
+  poll. Clients use this to stay eventually-consistent without polling every endpoint.
+- **Idempotency middleware** (`app/core/idempotency.py`) — mutation endpoints (POST/PATCH/DELETE) honor an
+  `Idempotency-Key` header. Replaying the same key returns the cached response instead of re-processing,
+  so offline retries never create duplicates.
+- **All models carry `updated_at`** (`TimestampMixin`) — powers delta sync queries.
+
+### Mobile (`mobile/`)
+
+- **`lib/cache.ts`** — AsyncStorage cache with TTL (default 5 min) keyed by `(method, url)`. GET responses
+  are cached and served immediately, even offline.
+- **`lib/sync-queue.ts`** — offline mutation queue persisted to AsyncStorage. Failed POST/PATCH/DELETE
+  calls are enqueued with an idempotency key and replayed in FIFO order when the backend is reachable.
+  Poisoned entries (5+ failures) are dropped.
+- **`lib/network.tsx`** — health poll every 15s; on offline→online transition, auto-flushes the sync queue.
+  Exposes `queueLength` for a badge UI.
+- **`services/api.ts`** — all GETs use `cacheFirst` (serve cache, refresh in background). All mutations use
+  `mutationWithQueue` (send `Idempotency-Key`, queue on failure, re-throw so screens show the error).
+
+### User-visible behavior
+
+- Open the app while offline → home/project screens show last-cached data immediately (no spinner).
+- Tap Save / Enquire / Book visit while offline → action is queued, user sees an error toast, action
+  replays automatically once online.
+- Pull-to-refresh → forces a fresh fetch, bypassing the stale cache.
+- A sync badge shows the number of pending mutations waiting to upload.

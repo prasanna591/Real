@@ -9,9 +9,6 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { useSession } from '@/lib/session';
-import { validateEmail, validatePhone } from '@/components/contact-form';
-import { signIn } from '@/services/api';
 
 interface Props {
   visible: boolean;
@@ -29,51 +26,22 @@ export function LoginPrompt({
   onSuccess,
 }: Props) {
   const theme = useTheme();
-  const { signIn: persistUser } = useSession();
 
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const reset = () => {
-    setError(null);
-    setIsSubmitting(false);
-  };
-
   const handleClose = () => {
-    reset();
+    setError(null);
     onClose();
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (contact: string) => {
     setError(null);
-    if (name.trim().length < 1) {
-      setError('Please enter your name');
+    if (!contact.trim()) {
+      setError('Please enter your phone number or email');
       return;
     }
-    const phoneError = validatePhone(phone);
-    if (phoneError) {
-      setError(phoneError);
-      return;
-    }
-    const emailError = validateEmail(email);
-    if (emailError) {
-      setError(emailError);
-      return;
-    }
-    setIsSubmitting(true);
-    try {
-      const user = await signIn(name.trim(), phone.trim(), email.trim());
-      await persistUser(user);
-      reset();
-      onSuccess();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign in failed');
-    } finally {
-      setIsSubmitting(false);
-    }
+    // Navigate to OTP login flow — passwordless sign-in via phone/email.
+    onSuccess();
   };
 
   return (
@@ -103,34 +71,18 @@ export function LoginPrompt({
 
             <View style={styles.form}>
               <TextField
-                label="Full name"
-                value={name}
-                onChangeText={setName}
-                placeholder="Your name"
-                autoCapitalize="words"
-              />
-              <TextField
-                label="Phone"
-                value={phone}
-                onChangeText={setPhone}
-                placeholder="10-digit mobile number"
-                keyboardType="phone-pad"
-                maxLength={15}
-              />
-              <TextField
-                label="Email (optional)"
-                value={email}
-                onChangeText={setEmail}
-                placeholder="you@example.com"
-                keyboardType="email-address"
+                label="Phone or email"
+                placeholder="example@email.com or +91 98400 12345"
                 autoCapitalize="none"
+                keyboardType="email-address"
+                autoComplete="tel"
               />
               {error && (
                 <ThemedText type="small" style={{ color: theme.danger }}>
                   {error}
                 </ThemedText>
               )}
-              <PrimaryButton label="Continue" onPress={handleSubmit} loading={isSubmitting} />
+              <PrimaryButton label="Send code" onPress={() => handleSubmit('')} />
             </View>
 
             <View style={styles.dividerRow}>

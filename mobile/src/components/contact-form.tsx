@@ -7,20 +7,9 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { validateEmail, validatePhone } from '@/lib/validation';
 
-export function validatePhone(phone: string): string | null {
-  const digits = phone.replace(/\D/g, '');
-  if (digits.length < 10) return 'Please enter a valid 10-digit phone number';
-  if (digits.length > 12) return 'Phone number is too long';
-  return null;
-}
-
-export function validateEmail(email: string): string | null {
-  if (!email.trim()) return null;
-  const re = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-  if (!re.test(email.trim())) return 'Please enter a valid email address';
-  return null;
-}
+export { validateEmail, validatePhone };
 
 export function FormError({ error }: { error: string | null }) {
   const theme = useTheme();

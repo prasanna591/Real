@@ -19,13 +19,30 @@ cp .env.example .env          # then adjust values
 uvicorn app.main:app --reload
 ```
 
-The database (`proptech.db`) is created automatically on startup via `Base.metadata.create_all`.
+The database schema is managed by Alembic migrations. Run migrations on startup
+(ddev) or as part of your deploy pipeline (production). Auto `create_all` is
+disabled when `DEBUG=false`.
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env          # then adjust values
+
+# Apply migrations (dev or prod)
+alembic upgrade head
+
+# Start server
+uvicorn app.main:app --reload
+```
 
 ### Scripts
 
 | Script | Purpose |
 |---|---|
-| `python scripts/seed.py` | Reset + seed demo data (Aurora Skyline project, towers, floors, units, media) |
+| `python scripts/seed.py` | Apply Alembic migrations (`alembic upgrade head`). Non-destructive — no demo data. |
+| `python scripts/seed.py --create-builder` | Migrate, then interactively create a builder account. |
 | `python scripts/create_builder.py "<name>" <email> <password>` | Create a builder account for the dashboard/auth |
 
 ## Environment Variables (`.env`)

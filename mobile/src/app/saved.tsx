@@ -11,9 +11,9 @@ import { TextField } from '@/components/text-field';
 import { BottomTabInset, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSaved } from '@/hooks/use-saved';
-import { useSession } from '@/lib/session';
+import { validatePhone } from '@/lib/validation';
 import { PROPERTY_TYPE_LABELS, formatPrice } from '@/lib/format';
-import { getProject, getUnit, listSaved, signIn as signInService } from '@/services/api';
+import { getProject, getUnit, listSaved } from '@/services/api';
 
 interface SavedRow {
   key: string;
@@ -65,34 +65,26 @@ export default function SavedScreen() {
   const canGoBack = router.canGoBack();
   const theme = useTheme();
   const { user, isLoading: sessionLoading, toggle } = useSaved();
-  const { signIn } = useSession();
   const [rows, setRows] = useState<SavedRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
-  const [isLoginSubmitting, setIsLoginSubmitting] = useState(false);
 
   const handleOneTapLogin = useCallback(async () => {
     if (name.trim().length < 1) {
       Alert.alert('Name required', 'Please enter your name.');
       return;
     }
-    if (phone.trim().length < 8) {
-      Alert.alert('Phone required', 'Please enter a valid phone number.');
+    const phoneError = validatePhone(phone.trim());
+    if (phoneError) {
+      Alert.alert('Phone required', phoneError);
       return;
     }
-    setIsLoginSubmitting(true);
-    try {
-      const signedIn = await signInService(name.trim(), phone.trim(), email.trim());
-      await signIn(signedIn);
-    } catch (err) {
-      Alert.alert('Sign-in failed', err instanceof Error ? err.message : 'Please try again.');
-    } finally {
-      setIsLoginSubmitting(false);
-    }
-  }, [name, phone, email, signIn]);
+    // Navigate to OTP login flow — passwordless sign-in via phone/email.
+    router.push('/otp-login');
+  }, [name, phone, router]);
 
   const load = useCallback(async () => {
     if (!user) {
@@ -170,8 +162,6 @@ export default function SavedScreen() {
               <PrimaryButton
                 label="Log in"
                 onPress={handleOneTapLogin}
-                loading={isLoginSubmitting}
-                disabled={isLoginSubmitting}
               />
             </View>
             <ThemedText

@@ -11,7 +11,8 @@ import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/session';
-import { listMyEnquiries, signIn } from '@/services/api';
+import { validatePhone } from '@/lib/validation';
+import { listMyEnquiries } from '@/services/api';
 import type { MyEnquiry } from '@/types/api';
 
 const ENQUIRY_STATUS_LABEL: Record<MyEnquiry['status'], string> = {
@@ -24,7 +25,7 @@ const ENQUIRY_STATUS_LABEL: Record<MyEnquiry['status'], string> = {
 };
 
 export default function AccountScreen() {
-  const { user, isLoading: sessionLoading, signIn: persistUser, signOut } = useSession();
+  const { user, isLoading: sessionLoading, signOut } = useSession();
   const theme = useTheme();
   const router = useRouter();
 
@@ -32,7 +33,6 @@ export default function AccountScreen() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [enquiries, setEnquiries] = useState<MyEnquiry[] | null>(null);
@@ -67,20 +67,13 @@ export default function AccountScreen() {
       setError('Please enter your name');
       return;
     }
-    if (phone.trim().length < 8) {
-      setError('Please enter a valid phone number');
+    const phoneError = validatePhone(phone.trim());
+    if (phoneError) {
+      setError(phoneError);
       return;
     }
-    setIsSubmitting(true);
-    try {
-      const signedIn = await signIn(name.trim(), phone.trim(), email.trim());
-      await persistUser(signedIn);
-      setIsEditing(false);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign in failed');
-    } finally {
-      setIsSubmitting(false);
-    }
+    // Navigate to OTP login flow — passwordless sign-in via phone/email.
+    router.push('/otp-login');
   };
 
   const startEditing = () => {
@@ -160,7 +153,6 @@ export default function AccountScreen() {
               <PrimaryButton
                 label={user ? 'Save changes' : 'Continue'}
                 onPress={handleSubmit}
-                loading={isSubmitting}
               />
               {user && (
                 <SecondaryButton
@@ -206,7 +198,6 @@ export default function AccountScreen() {
               <PrimaryButton
                 label="Continue"
                 onPress={handleSubmit}
-                loading={isSubmitting}
               />
             </ThemedView>
           )}

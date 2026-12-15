@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_builder
 from app.core.config import get_settings
 from app.core.database import get_db
+from app.core.email import send_enquiry_notification, send_site_visit_notification
 from app.core.events import log_event
 from app.core.rate_limit import limiter
 from app.core.uploads import IMAGE_CONTENT_TYPES, read_upload
@@ -234,6 +235,24 @@ def create_enquiry(request: Request, payload: EnquiryCreate, db: Session = Depen
         buyer=enquiry.name,
     )
 
+    # Notify builder of new enquiry (fire-and-forget — never blocks the customer).
+    try:
+        project = db.get(Project, payload.project_id)
+        if project and project.builder_id:
+            builder = db.get(BuilderUser, project.builder_id)
+            if builder and builder.email:
+                send_enquiry_notification(
+                    builder_email=builder.email,
+                    builder_name=builder.name,
+                    buyer_name=enquiry.name,
+                    buyer_phone=enquiry.phone,
+                    project_name=project.name,
+                    enquiry_id=enquiry.id,
+                )
+    except Exception:
+        # Email must never block the enquiry flow.
+        pass
+
     return enquiry
 
 
@@ -316,6 +335,25 @@ def create_site_visit(request: Request, payload: SiteVisitCreate, db: Session = 
     log_event(db, EventType.SITE_VISIT_BOOKED, payload.project_id, payload.unit_id)
     db.commit()
     db.refresh(visit)
+
+    # Notify builder of new site visit (fire-and-forget).
+    try:
+        project = db.get(Project, payload.project_id)
+        if project and project.builder_id:
+            builder = db.get(BuilderUser, project.builder_id)
+            if builder and builder.email:
+                send_site_visit_notification(
+                    builder_email=builder.email,
+                    builder_name=builder.name,
+                    visitor_name=visit.visitor_name,
+                    visitor_phone=visit.visitor_phone,
+                    project_name=project.name,
+                    scheduled_at=visit.scheduled_at.isoformat(),
+                    visit_id=visit.id,
+                )
+    except Exception:
+        pass
+
     return visit
 
 

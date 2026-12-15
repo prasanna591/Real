@@ -1,4 +1,10 @@
 from app.schemas.auth import BuilderLogin, BuilderRead, BuilderRegister, TokenResponse
+from app.schemas.otp import (
+    OtpSendRequest,
+    OtpSendResponse,
+    OtpVerifyRequest,
+    OtpVerifyResponse,
+)
 from app.schemas.project import (
     FloorCreate,
     FloorRead,
@@ -71,4 +77,5 @@ __all__ = [
     "PresignedUploadRequest", "PresignedUploadResponse", "MediaRegisterRequest",
     "RoomScanCreate", "RoomScanRead",
     "BuilderCard", "FeedItem", "FeedResponse", "FollowCreate", "FollowRead",
+    "OtpSendRequest", "OtpSendResponse", "OtpVerifyRequest", "OtpVerifyResponse",
 ]

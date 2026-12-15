@@ -48,9 +48,9 @@ docker compose up -d db
 # Run migrations
 alembic upgrade head
 
-# Seed demo data
+# Seed demo data (non-destructive — applies migrations only)
 python scripts/seed.py
-python scripts/create_builder.py "Acme Builders" builder@acme.com secret123
+python scripts/seed.py --create-builder   # migrate + create a builder account
 
 # Start server
 uvicorn app.main:app --reload

@@ -12,6 +12,7 @@ import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useBuilderAuth } from '@/lib/builder-auth';
 import { builderLogin } from '@/services/builder';
+import * as Haptics from 'expo-haptics';
 
 export default function BuilderLoginScreen() {
   const router = useRouter();
@@ -32,6 +33,7 @@ export default function BuilderLoginScreen() {
     try {
       const session = await builderLogin(email.trim(), password);
       await signIn(session);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       router.replace('/builder');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign in failed. Try again.');

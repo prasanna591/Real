@@ -5,6 +5,19 @@
 > Companion files: [`README.md`](./README.md) (quick start), [`AGENTS.md`](./AGENTS.md) (agent rules),
 > [`../FEATURES.md`](../FEATURES.md) (feature log), [`../agent.md`](../agent.md) (phased plan).
 
+## Production-grade initiative
+
+This application is being brought to **production-grade, really usable** quality. The non-negotiables are
+enforced in [`AGENTS.md`](./AGENTS.md) (§ Production-grade rules) and apply to every screen and API call:
+
+- **No silent failures** — every API call has `try/catch` + a user-facing retry path; errors logged to analytics.
+- **No stuck loading buttons** — `setBusy` always in `try/finally`.
+- **Loading + empty + error states on every screen** — never a blank screen.
+- **Validate before busy** — client-side validation runs before any network call.
+- **Offline-first** — EYD fully offline; marketplace caches project lists and serves them when offline.
+- **Type safety** — `tsc --noEmit` strict, clean, no `any`.
+- **Accessibility & polish** — `accessibilityLabel`, ≥44×44dp touch targets, haptics on primary actions.
+
 ---
 
 ## 1. Overview

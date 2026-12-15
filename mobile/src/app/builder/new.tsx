@@ -2,6 +2,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import * as Haptics from 'expo-haptics';
 
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
@@ -11,6 +12,7 @@ import { TextField } from '@/components/text-field';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { createProject } from '@/services/builder';
+import { validatePrice } from '@/lib/validation';
 
 const PROPERTY_TYPES = [
   { value: 'luxury_apartment', label: 'Apartment' },
@@ -51,6 +53,11 @@ export default function NewProjectScreen() {
       setError('Could not derive a URL slug. Enter one manually.');
       return;
     }
+    const priceError = validatePrice(startingPrice);
+    if (priceError) {
+      setError(priceError);
+      return;
+    }
     setError(null);
     setIsSubmitting(true);
     try {
@@ -61,9 +68,10 @@ export default function NewProjectScreen() {
         locality: locality.trim(),
         description: description.trim(),
         property_type: propertyType,
-        starting_price: startingPrice ? Number(startingPrice) : null,
+        starting_price: Number(startingPrice),
         status: 'draft',
       });
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       router.replace(`/builder/${project.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create the project.');

@@ -23,6 +23,7 @@ from app.models.engagement import (
     SiteVisit,
     VisitStatus,
 )
+from app.models.otp import OtpCode
 
 __all__ = [
     "Project",
@@ -50,4 +51,5 @@ __all__ = [
     "ListingRequestStatus",
     "AnalyticsEvent",
     "EventType",
+    "OtpCode",
 ]

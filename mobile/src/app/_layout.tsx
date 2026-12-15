@@ -73,6 +73,10 @@ export default function RootLayout() {
                         name="post-property"
                         options={{ presentation: 'modal', headerShown: true, title: 'Post your property' }}
                       />
+                      <Stack.Screen
+                        name="otp-login"
+                        options={{ presentation: 'modal', headerShown: true, title: 'Sign in' }}
+                      />
                       <Stack.Screen name="build/index" options={{ title: 'My project' }} />
                       <Stack.Screen name="build/budget" options={{ title: 'Budget' }} />
                       <Stack.Screen name="build/payments" options={{ title: 'Payments' }} />

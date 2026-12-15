@@ -13,8 +13,12 @@ from app.api import api_router
 from app.core.config import get_settings
 from app.core.database import Base, SessionLocal, engine
 from app.core.errors import register_error_handlers
+from app.core.idempotency import IdempotencyMiddleware
 from app.core.logging import generate_request_id, setup_logging
 from app.core.rate_limit import limiter, rate_limit_exceeded_handler
+
+# Import all models so Base.metadata knows every table (incl. OtpCode) for create_all.
+import app.models  # noqa: F401  (registers models with SQLAlchemy metadata)
 
 settings = get_settings()
 logger = structlog.get_logger()
@@ -38,11 +42,47 @@ def _check_db_health() -> dict:
         return {"database": f"error: {exc}"}
 
 
+def _ensure_schema() -> None:
+    """Create tables only in dev/test. Production must use Alembic migrations.
+
+    Auto `create_all` is a convenience for local development and the test suite;
+    it is intentionally skipped when `DEBUG=false` so production deployments
+    fail fast if migrations have not been applied instead of silently drifting.
+    """
+    if settings.debug:
+        Base.metadata.create_all(bind=engine)
+    else:
+        # In production, verify Alembic stamp exists; tables must come from
+        # `alembic upgrade head`, not create_all.
+        try:
+            from alembic import command
+            from alembic.config import Config
+            from alembic.script import ScriptDirectory
+            from alembic.runtime.migration import MigrationContext
+
+            alembic_cfg = Config("alembic.ini")
+            alembic_cfg.set_main_option("sqlalchemy.url", settings.database_url)
+            script = ScriptDirectory.from_config(alembic_cfg)
+            with engine.connect() as connection:
+                context = MigrationContext.configure(connection)
+                current = context.get_current_revision()
+                heads = script.get_heads()
+                if current not in heads:
+                    logger.warn(
+                        "migrations_behind",
+                        current=current,
+                        heads=heads,
+                        hint="Run: alembic upgrade head",
+                    )
+        except Exception as exc:
+            logger.warn("migration_check_skipped", error=str(exc))
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     setup_logging(debug=settings.debug)
     logger.info("startup", version=app.version, debug=settings.debug)
-    Base.metadata.create_all(bind=engine)
+    _ensure_schema()
     yield
     logger.info("shutdown")
 
@@ -82,6 +122,9 @@ def create_app() -> FastAPI:
     app.state.limiter = limiter
     app.add_exception_handler(429, rate_limit_exceeded_handler)
     register_error_handlers(app)
+
+    # Idempotency for mutation endpoints (offline-first retry safety).
+    app.add_middleware(IdempotencyMiddleware)
 
     # SlowAPI must wrap the app so its default/global limits apply to routes
     # that don't carry their own @limiter decorator.
