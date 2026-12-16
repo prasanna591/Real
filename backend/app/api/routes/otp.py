@@ -129,7 +129,7 @@ def verify_otp(request: Request, payload: OtpVerifyRequest, db: Session = Depend
         name = contact.split("@")[0] if "@" in contact else contact
         user = CustomerUser(
             name=name,
-            phone=contact if not "@" in contact else "",
+            phone=contact if not "@" in contact else None,
             email=contact if "@" in contact else "",
         )
         db.add(user)

@@ -81,7 +81,7 @@
 - TOTAL PROJECT COST / PAID / PENDING (from `payments[]`).
 - Payment history rows: date, description, amount, status chip (paid/pending/failed).
 - ADD PAYMENT form (amount, date, description, status, optional category). No gateway — "tracking only" note in UI.
-- Architecture kept ready for future integration (typed `Payment`, service-shaped action in store).
+- Architecture kept ready for future integration (typed `Payment`, service-shaped action in store)
 
 **Done when:** totals + history correct, adding a payment updates the dashboard alerts (pending payment rule).
 

@@ -45,7 +45,7 @@ class CustomerUserRead(BaseModel):
 
     id: int
     name: str
-    phone: str
+    phone: Optional[str] = None
     email: str
 
 

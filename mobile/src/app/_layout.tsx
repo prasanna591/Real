@@ -77,6 +77,18 @@ export default function RootLayout() {
                         name="otp-login"
                         options={{ presentation: 'modal', headerShown: true, title: 'Sign in' }}
                       />
+                      <Stack.Screen
+                        name="affordability"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="amortization"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="compare"
+                        options={{ headerShown: false }}
+                      />
                       <Stack.Screen name="build/index" options={{ title: 'My project' }} />
                       <Stack.Screen name="build/budget" options={{ title: 'Budget' }} />
                       <Stack.Screen name="build/payments" options={{ title: 'Payments' }} />

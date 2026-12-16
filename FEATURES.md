@@ -320,3 +320,31 @@ immediately, mutations queue when offline and replay when connectivity returns.
   replays automatically once online.
 - Pull-to-refresh → forces a fresh fetch, bypassing the stale cache.
 - A sync badge shows the number of pending mutations waiting to upload.
+
+## 31. Calculation & Comparison Tools (shipped)
+
+All calculation/comparison screens use real backend data — no mock data:
+
+- **`/affordability`** — Affordability calculator using the 28/36 rule. Takes monthly income, existing obligations, down payment, interest rate, and tenure. Returns max property value, max loan amount, monthly EMI, housing/debt ratios, and warnings when ratios exceed guidelines. Pure client-side calculation (`src/lib/affordability.ts`), no backend dependency.
+- **`/amortization`** — Amortization schedule with month-by-month EMI breakdown (principal, interest, running balance, cumulative totals). Shows first 12 months plus full loan summary (`src/lib/amortization.ts`).
+- **`/compare`** — Side-by-side property comparison of 2–4 properties. **Wired to real backend** `GET /api/v1/projects` — selects from actual listed projects, not mock data. Composite scoring (0–100) based on price competitiveness, amenities, possession timeline, EMI affordability, and project status. Highlights best value, lowest EMI, and earliest possession.
+
+## 32. Customer Flow (real backend)
+
+Every customer action hits the real FastAPI backend:
+
+| Action | Endpoint | Offline Behavior |
+|--------|----------|-----------------|
+| Sign-in | `POST /api/v1/otp/send` + `POST /api/v1/otp/verify` | Returns JWT + customer profile |
+| Browse projects | `GET /api/v1/projects` | Cached first, background refresh |
+| Project detail | `GET /api/v1/projects/{id}` | Cached first, background refresh |
+| Save/unsave | `POST/DELETE /api/v1/saved` | Queued offline, replayed on reconnect |
+| Enquire | `POST /api/v1/enquiries` | Queued offline, replayed on reconnect |
+| Book visit | `POST /api/v1/site-visits` | Queued offline, replayed on reconnect |
+| Post property | `POST /api/v1/listing-requests` | Queued offline, replayed on reconnect |
+| AI assistant | `POST /api/v1/assistant/chat` | Real LLM + deterministic fallback |
+
+### EYD Homeowner Module (offline-first by design)
+
+The EYD module (`/build/*`) is intentionally offline-first — no backend dependency. Users create their own projects, expenses, payments, quotations, materials, and documents. All data persists in AsyncStorage (`eyd.state.v1`). Sample data is shown only when no user data exists and is clearly labeled as "Sample" throughout the UI. This is a feature: the homeowner tools work fully offline with no account required.
+

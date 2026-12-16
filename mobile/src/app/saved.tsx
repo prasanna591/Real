@@ -83,7 +83,7 @@ export default function SavedScreen() {
       return;
     }
     // Navigate to OTP login flow — passwordless sign-in via phone/email.
-    router.push('/otp-login');
+    router.push('/otp-login' as never);
   }, [name, phone, router]);
 
   const load = useCallback(async () => {

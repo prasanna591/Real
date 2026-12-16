@@ -27,6 +27,7 @@ export function LoginPrompt({
 }: Props) {
   const theme = useTheme();
 
+  const [contact, setContact] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const handleClose = () => {
@@ -34,7 +35,7 @@ export function LoginPrompt({
     onClose();
   };
 
-  const handleSubmit = async (contact: string) => {
+  const handleSubmit = async () => {
     setError(null);
     if (!contact.trim()) {
       setError('Please enter your phone number or email');
@@ -72,6 +73,8 @@ export function LoginPrompt({
             <View style={styles.form}>
               <TextField
                 label="Phone or email"
+                value={contact}
+                onChangeText={setContact}
                 placeholder="example@email.com or +91 98400 12345"
                 autoCapitalize="none"
                 keyboardType="email-address"
@@ -82,7 +85,7 @@ export function LoginPrompt({
                   {error}
                 </ThemedText>
               )}
-              <PrimaryButton label="Send code" onPress={() => handleSubmit('')} />
+              <PrimaryButton label="Send code" onPress={handleSubmit} />
             </View>
 
             <View style={styles.dividerRow}>
